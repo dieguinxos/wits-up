@@ -4,18 +4,48 @@ use rand::{rngs::ThreadRng, seq::SliceRandom, Rng};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-pub const TIPOS: [(&str, &str); 7] = [
-    ("calculo", "Cálculo"),
-    ("secuencia", "Secuencia"),
-    ("posiciones", "Posiciones"),
-    ("serie", "Serie"),
-    ("palabras", "Palabras"),
-    ("orden", "Orden lógico"),
-    ("recuerdo", "Recuerdo"),
+pub const AREAS: [(&str, &str); 6] = [("memoria", "Memoria"), ("atencion", "Atención"), ("lenguaje", "Lenguaje"), ("numeros", "Números"), ("logica", "Lógica"), ("espacio", "Espacio")];
+
+/// (id, nombre, área, qué hay que hacer)
+pub const TIPOS: [(&str, &str, &str, &str); 31] = [
+    ("secuencia", "Secuencia", "memoria", "Verás unos números por unos segundos. Después los escribes."),
+    ("posiciones", "Posiciones", "memoria", "Se encienden unas casillas. Después las marcas tú."),
+    ("parejas", "Parejas", "memoria", "Verás las cartas un momento. Después encuentra las parejas."),
+    ("simon", "Recorrido", "memoria", "Unas luces se encienden en orden. Repítelo."),
+    ("falta", "La que falta", "memoria", "Mira bien las fichas: una va a desaparecer."),
+    ("lista", "Lista de palabras", "memoria", "Memoriza unas palabras y después reconócelas."),
+    ("recuerdo", "Recuerdo", "memoria", "Hace un rato te pedí que guardaras un dato."),
+    ("colores", "Colores cruzados", "atencion", "Di el color de la tinta, no lo que está escrito."),
+    ("intruso", "El intruso", "atencion", "Hay una distinta entre muchas iguales."),
+    ("contar", "Contar", "atencion", "Cuenta solo las fichas que te piden."),
+    ("numeros", "Números en orden", "atencion", "Toca los números en orden contra el reloj."),
+    ("frena", "Frena", "atencion", "Toca rápido, pero no cuando salga la señal equivocada."),
+    ("palabras", "Palabras", "lenguaje", "Tienes 40 segundos para escribir palabras."),
+    ("anagrama", "Letras revueltas", "lenguaje", "Ordena las letras y forma una palabra."),
+    ("vocales", "Sin vocales", "lenguaje", "Adivina la palabra a la que le faltan las vocales."),
+    ("significado", "Significados", "lenguaje", "Busca la palabra que significa lo mismo o lo contrario."),
+    ("analogia", "Analogías", "lenguaje", "Encuentra la relación entre dos palabras y repítela."),
+    ("sobra", "La que sobra", "lenguaje", "Una palabra no va con las demás."),
+    ("calculo", "Cálculo", "numeros", "Una cuenta, sin calculadora."),
+    ("compara", "¿Cuál es mayor?", "numeros", "Compara dos cuentas a ojo."),
+    ("signos", "Signos perdidos", "numeros", "A la cuenta le faltan los signos."),
+    ("objetivo", "Suma exacta", "numeros", "Elige los números que suman justo lo que se pide."),
+    ("reloj", "Reloj", "numeros", "Suma y resta horas de cabeza."),
+    ("orden", "Orden lógico", "logica", "Unas pistas y una pregunta."),
+    ("serie", "Serie", "logica", "Encuentra la regla y di qué número sigue."),
+    ("balanza", "Fichas con valor", "logica", "Averigua cuánto vale cada ficha."),
+    ("culpable", "¿Quién fue?", "logica", "Alguien miente. Descubre quién fue."),
+    ("sudoku", "Mini sudoku", "logica", "Un sudoku pequeño, del 1 al 4."),
+    ("rotacion", "Figura girada", "espacio", "Encuentra la misma figura, solo girada."),
+    ("reflejo", "Espejo", "espacio", "Imagina cómo se ve la figura en un espejo."),
+    ("camino", "Camino", "espacio", "Sigue las flechas con la mente."),
 ];
 
+pub fn ficha(tipo: &str) -> &'static (&'static str, &'static str, &'static str, &'static str) {
+    TIPOS.iter().find(|t| t.0 == tipo).unwrap_or(&TIPOS[0])
+}
 pub fn nombre(tipo: &str) -> &'static str {
-    TIPOS.iter().find(|t| t.0 == tipo).map(|t| t.1).unwrap_or("Reto")
+    ficha(tipo).1
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -74,11 +104,19 @@ pub fn palabras_validas(datos: &Value, texto: &str) -> usize {
 }
 
 impl Reto {
-    fn nuevo(tipo: &str, nivel: u8, pregunta: String, datos: Value, respuesta: impl ToString, explicacion: String) -> Self {
+    pub fn nuevo(tipo: &str, nivel: u8, pregunta: String, datos: Value, respuesta: impl ToString, explicacion: String) -> Self {
         Reto { tipo: tipo.into(), nivel, pregunta, datos, respuesta: respuesta.to_string(), explicacion, mostrar_ms: 0 }
     }
 
+    pub fn mostrando(mut self, ms: u64) -> Self {
+        self.mostrar_ms = ms;
+        self
+    }
+
     pub fn corregir(&self, valor: &str) -> bool {
+        if let Some(ok) = crate::juegos::corregir(self, valor) {
+            return ok;
+        }
         match self.tipo.as_str() {
             "palabras" => palabras_validas(&self.datos, valor) >= self.datos["meta"].as_u64().unwrap_or(1) as usize,
             "secuencia" => valor.chars().filter(char::is_ascii_digit).collect::<String>() == self.respuesta,
@@ -99,6 +137,9 @@ fn casillas(s: &str) -> Vec<u32> {
 pub fn generar(tipo: &str, nivel: u8) -> Reto {
     let r = &mut rand::thread_rng();
     let n = nivel.clamp(1, 10);
+    if let Some(reto) = crate::juegos::generar(r, tipo, n) {
+        return reto;
+    }
     match tipo {
         "secuencia" => secuencia(r, n),
         "posiciones" => posiciones(r, n),
@@ -265,7 +306,7 @@ fn palabras(r: &mut ThreadRng, n: u8) -> Reto {
     Reto::nuevo("palabras", n, regla.clone(), datos, regla, "Pensar por temas (comida, casa, trabajo) saca más palabras que ir letra por letra".into())
 }
 
-const NOMBRES: [&str; 14] = ["Ana", "Luis", "Marta", "Pedro", "Sofía", "Carlos", "Elena", "Jorge", "Lucía", "Tomás", "Nora", "Iván", "Clara", "Hugo"];
+pub const NOMBRES: [&str; 14] = ["Ana", "Luis", "Marta", "Pedro", "Sofía", "Carlos", "Elena", "Jorge", "Lucía", "Tomás", "Nora", "Iván", "Clara", "Hugo"];
 
 fn orden(r: &mut ThreadRng, n: u8) -> Reto {
     let cuantos = match n {
@@ -367,7 +408,7 @@ mod pruebas {
 
     #[test]
     fn todos_se_aciertan_con_su_respuesta() {
-        for (tipo, _) in TIPOS.iter().filter(|t| t.0 != "recuerdo" && t.0 != "palabras") {
+        for (tipo, ..) in TIPOS.iter().filter(|t| t.0 != "recuerdo" && t.0 != "palabras") {
             for nivel in 1..=10 {
                 for _ in 0..300 {
                     let r = generar(tipo, nivel);

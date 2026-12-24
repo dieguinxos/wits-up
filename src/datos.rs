@@ -1,6 +1,6 @@
 //! Historial, niveles y ajustes. El historial solo crece (una línea por reto)
 //! y el resto va en estado.json, que se escribe entero y se renombra.
-use crate::ejercicios::{self, Pendiente, Reto, TIPOS};
+use crate::ejercicios::{self, Pendiente, Reto, AREAS, TIPOS};
 use chrono::{Duration, Local, NaiveDate, TimeZone};
 use rand::{seq::SliceRandom, Rng};
 use serde::{Deserialize, Serialize};
@@ -128,7 +128,6 @@ impl Datos {
         if listo && tipo.is_none_or(|t| t == "recuerdo") {
             return self.estado.pendiente.take().unwrap().reto;
         }
-        let ultimo = self.historial.last().map(|r| r.tipo.clone()).unwrap_or_default();
         let mut opciones: Vec<(&str, f64)> = TIPOS
             .iter()
             .filter(|t| t.0 != "recuerdo" && !self.estado.ajustes.apagados.iter().any(|a| a == t.0))
@@ -137,9 +136,17 @@ impl Datos {
                 (t.0, 1.0 + 2.0 * (1.0 - p))
             })
             .collect();
-        if opciones.len() > 1 {
-            opciones.retain(|o| o.0 != ultimo);
+        // Descansan los recientes: con todo encendido no vuelve uno hasta pasar otros 15
+        let mut descansan: Vec<&str> = Vec::new();
+        for r in self.historial.iter().rev() {
+            if descansan.len() >= opciones.len() / 2 {
+                break;
+            }
+            if opciones.iter().any(|o| o.0 == r.tipo) && !descansan.contains(&r.tipo.as_str()) {
+                descansan.push(&r.tipo);
+            }
         }
+        opciones.retain(|o| !descansan.contains(&o.0));
         let azar = opciones.choose_weighted(&mut rand::thread_rng(), |o| o.1).map(|o| o.0).unwrap_or("calculo");
         let t = tipo.filter(|t| *t != "recuerdo").unwrap_or(azar);
         ejercicios::generar(t, self.nivel(t))
@@ -215,13 +222,21 @@ impl Datos {
             .collect();
         let tipos: Vec<Value> = TIPOS
             .iter()
-            .map(|(id, nombre)| {
+            .map(|(id, nombre, area, _)| {
                 let v: Vec<&Registro> = self.hechos().rev().filter(|r| r.tipo == *id && r.repite.is_none()).collect();
                 let ultimos = precision(v.iter().take(10).copied());
                 let previos = if v.len() >= 15 { precision(v.iter().skip(10).take(10).copied()) } else { None };
                 let t: Vec<f64> = v.iter().take(10).filter(|r| r.resultado == Resultado::Acierto).map(|r| r.segundos).collect();
-                json!({ "id": id, "nombre": nombre, "nivel": self.nivel(id), "total": v.len(), "precision": ultimos, "antes": previos,
+                json!({ "id": id, "nombre": nombre, "area": area, "nivel": self.nivel(id), "total": v.len(), "precision": ultimos, "antes": previos,
                     "segundos": (!t.is_empty()).then(|| t.iter().sum::<f64>() / t.len() as f64) })
+            })
+            .collect();
+        let areas: Vec<Value> = AREAS
+            .iter()
+            .map(|(id, nombre)| {
+                let v: Vec<&Registro> = self.hechos().rev().filter(|r| r.repite.is_none() && ejercicios::ficha(&r.tipo).2 == *id).collect();
+                json!({ "id": id, "nombre": nombre, "total": v.len(), "precision": precision(v.iter().take(20).copied()),
+                    "antes": if v.len() >= 30 { precision(v.iter().skip(20).take(20).copied()) } else { None } })
             })
             .collect();
         let superados: HashSet<u64> = self.historial.iter().filter(|r| r.resultado == Resultado::Acierto).filter_map(|r| r.repite).collect();
@@ -242,7 +257,7 @@ impl Datos {
             "precision": precision(self.hechos().filter(|r| hace(r) < 14)),
             "antes": precision(self.hechos().filter(|r| (14..28).contains(&hace(r)))),
             "racha": self.racha(hoy),
-            "dias": dias, "tipos": tipos, "fallos": fallos, "superados": superados.len(),
+            "dias": dias, "areas": areas, "tipos": tipos, "fallos": fallos, "superados": superados.len(),
             "ajustes": self.estado.ajustes,
         })
     }
@@ -309,6 +324,20 @@ mod pruebas {
         assert!(d.estado.pendiente.is_none());
         d.estado.ajustes.apagados = TIPOS.iter().map(|t| t.0.to_string()).filter(|t| t != "serie").collect();
         assert_eq!(d.elegir(None, 0).tipo, "serie");
+    }
+
+    #[test]
+    fn no_repite_los_recientes() {
+        let mut d = nuevo("variedad");
+        let mut salidos: Vec<String> = vec![];
+        for i in 0..120 {
+            let r = d.elegir(None, 0);
+            assert!(!salidos.iter().rev().take(15).any(|t| *t == r.tipo), "{} repetido en {i}", r.tipo);
+            salidos.push(r.tipo.clone());
+            d.registrar(&r, Resultado::Acierto, "", 1.0, None, 0);
+        }
+        let distintos: HashSet<_> = salidos.iter().collect();
+        assert_eq!(distintos.len(), TIPOS.len() - 1);
     }
 
     #[test]

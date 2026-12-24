@@ -1,8 +1,10 @@
 //! Wits Up: retos mentales cortos que aparecen al azar. Vive junto al reloj y
 //! solo crea una ventana cuando hace falta, para no gastar memoria.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod bancos;
 mod datos;
 mod ejercicios;
+mod juegos;
 mod pantalla;
 
 use datos::{Ajustes, Datos, Resultado};
@@ -158,7 +160,7 @@ fn reto_actual(est: State<App>) -> Option<Value> {
     let a = bloquear(&est.actual);
     let a = a.as_ref()?;
     let r = &a.reto;
-    Some(json!({ "tipo": r.tipo, "nombre": ejercicios::nombre(&r.tipo), "nivel": r.nivel, "datos": r.datos, "mostrar_ms": r.mostrar_ms, "directo": a.directo, "repite": a.repite.is_some() }))
+    Some(json!({ "tipo": r.tipo, "nombre": ejercicios::nombre(&r.tipo), "intro": ejercicios::ficha(&r.tipo).3, "nivel": r.nivel, "datos": r.datos, "mostrar_ms": r.mostrar_ms, "directo": a.directo, "repite": a.repite.is_some() }))
 }
 
 #[tauri::command]

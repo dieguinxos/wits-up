@@ -16,7 +16,7 @@
   </header>
   <main id="todo" style="opacity:0">
     <section class="b-panel avance" aria-label="Tu avance"><div id="cifras"></div><div id="grafica"></div></section>
-    <section class="b-panel tipos" aria-label="Por ejercicio"><h2>Por ejercicio</h2><div id="tipos"></div></section>
+    <section class="b-panel tipos" aria-label="Por área"><div class="b-row cabeza"><button class="b-icon-btn" type="button" id="volver" aria-label="Volver a las áreas" hidden><b-icon name="back"></b-icon></button><h2 id="titulo">Por área</h2></div><div id="tipos"></div></section>
     <section class="b-panel fallos" aria-label="Tus fallos"><h2>Fallos por repasar</h2><div id="fallos"></div></section>
   </main>
 
@@ -31,7 +31,7 @@
       </div>
       <label class="b-switch"><span class="b-copy"><strong>Pausar los avisos</strong></span><input type="checkbox" id="pausado"></label>
       <label class="b-switch"><span class="b-copy"><strong>Abrir al encender el PC</strong></span><input type="checkbox" id="inicio"></label>
-      <p>Qué ejercicios pueden salir</p>
+      <p>Qué áreas pueden salir. Para quitar un solo juego, abre su área en la pantalla principal</p>
       <div class="cuales" id="cuales"></div>
       <span class="b-error" id="error" role="alert"></span>
       <footer class="b-dialog-actions"><button class="b-btn" type="button" id="cerrar">Listo</button></footer>

@@ -17,16 +17,6 @@ async function cerrar(saltar = false) {
   invoke('cerrar_reto', { saltar });
 }
 
-const intro = {
-  calculo: 'Una cuenta, sin calculadora.',
-  secuencia: 'Verás unos números por unos segundos. Después los escribes.',
-  posiciones: 'Se encienden unas casillas. Después las marcas tú.',
-  serie: 'Encuentra la regla y di qué número sigue.',
-  palabras: 'Tienes 40 segundos para escribir palabras.',
-  orden: 'Unas pistas y una pregunta.',
-  recuerdo: 'Hace un rato te pedí que guardaras un dato.',
-};
-
 async function iniciar() {
   reto = await invoke('reto_actual');
   if (!reto) return cerrar();
@@ -34,7 +24,7 @@ async function iniciar() {
   $('nombre').textContent = reto.nombre;
   $('nivel').textContent = reto.repite ? 'Repetición' : `Nivel ${reto.nivel}`;
   if (reto.directo) return jugar();
-  await poner(`<div class="centro"><p class="grande largo">Wits up?</p><p class="b-muted">Un reto rápido. ${intro[reto.tipo]}</p></div>
+  await poner(`<div class="centro"><p class="grande largo">Wits up?</p><p class="b-muted">Un reto rápido. ${esc(reto.intro)}</p></div>
     <div class="acciones"><button class="b-btn" type="button" id="luego">En 10 minutos</button><button class="b-btn is-primary" type="button" id="ya">Empezar</button></div>
     `);
   $('luego').onclick = () => cerrar();
@@ -62,6 +52,7 @@ function activar() {
 async function jugar() {
   clearTimeout(temporizador);
   const d = reto.datos;
+  if (formas[d.forma]) return formas[d.forma](d);
   const grande = (t) => `<p class="grande${t.length > 16 ? ' largo' : ''}">${esc(t)}</p>`;
 
   if (reto.tipo === 'secuencia') {
@@ -132,15 +123,17 @@ async function enviar(valor) {
   try { r = await invoke('responder', { valor }); } catch { return cerrar(); }
   const t = reto.tipo;
   const nivel = reto.repite ? (r.acierto ? 'Fallo superado' : '') : r.nivel > r.antes ? `Subes al nivel ${r.nivel}` : r.nivel < r.antes ? `Bajas al nivel ${r.nivel}` : '';
+  const f = reto.datos.forma;
   let detalle;
   if (t === 'posiciones') detalle = rejilla(reto.datos, valor);
   else if (t === 'palabras') detalle = `<p>${r.contadas} de ${reto.datos.meta} palabras válidas</p>`;
-  else detalle = r.acierto ? '' : `<p>Era <strong>${esc(t === 'secuencia' ? r.correcta.split('').join(' ') : r.correcta)}</strong></p>`;
+  else if (!r.acierto && soluciones[f]?.(reto.datos, r.correcta)) detalle = soluciones[f](reto.datos, r.correcta);
+  else detalle = r.acierto || SIN_TEXTO.includes(f) ? '' : `<p>Era <strong>${esc(t === 'secuencia' ? r.correcta.split('').join(' ') : r.correcta)}</strong></p>`;
   const sigue = reto.directo && !reto.repite;
   await poner(`<div class="centro">
       <p class="grande largo ${r.acierto ? 'bien' : 'mal'}">${r.acierto ? 'Bien' : 'Esta vez no'}</p>
       ${detalle}
-      ${t === 'posiciones' ? '' : `<p class="b-muted">${esc(r.explicacion)}</p>`}
+      ${t === 'posiciones' || (f === 'sudoku' && !r.acierto) ? '' : `<p class="b-muted">${esc(r.explicacion)}</p>`}
       <p class="b-muted">${decimal(r.segundos)} s${nivel ? ` · ${nivel}` : ''}</p>
       ${r.guarda ? `<div class="guarda"><span class="b-muted">Guárdalo, te lo pregunto más tarde</span><strong>${esc(r.guarda)}</strong></div>` : ''}
     </div>

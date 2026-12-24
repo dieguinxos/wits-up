@@ -28,35 +28,61 @@ function grafica({ dias }) {
   <table class="sr"><caption>Aciertos y fallos por día</caption><tr><th>Día</th><th>Aciertos</th><th>Fallos</th></tr>${dias.map((x) => `<tr><td>${x.fecha}</td><td>${x.aciertos}</td><td>${x.fallos}</td></tr>`).join('')}</table>`;
 }
 
-function tipos({ tipos: v, tiene_recuerdo }) {
+// Dos vistas en el mismo panel: las seis áreas y, al abrir una, sus juegos
+let abierta = null;
+const fila = (x, notas, derecha, clase = '') => `<div class="tipo ${clase}"><div><span class="fila"><strong>${esc(x.nombre)}${x.nivel ? ` <small>Nivel ${x.nivel}</small>` : ''}</strong><span class="b-num">${x.total ? pct(x.precision) : ''}</span></span>
+  <span class="b-bar"><i style="--value:${x.precision ?? 0}"></i></span><small>${notas.filter(Boolean).join(' · ')}</small></div>${derecha}</div>`;
+const tendencia = (x) => (x.antes != null ? cambio(x.precision, x.antes) : '');
+
+function tipos({ areas, tipos: v, ajustes: a }) {
+  const area = areas.find((x) => x.id === abierta);
+  $('titulo').textContent = area ? area.nombre : 'Por área';
+  $('volver').hidden = !area;
   // Primero lo que más cuesta; lo que aún no se ha hecho, al final
-  const orden = [...v].sort((a, b) => (a.precision ?? 2) - (b.precision ?? 2));
-  const flojo = orden[0]?.total >= 3 && orden[0].precision < 0.8 ? orden[0].id : null;
-  $('tipos').innerHTML = orden.map((t) => {
-    const nota = !t.total ? 'Todavía sin hacer' : [t.id === flojo ? 'Lo que más te cuesta' : '', t.antes != null ? cambio(t.precision, t.antes) : '', t.segundos ? `${decimal(t.segundos)} s de media` : ''].filter(Boolean).join(' · ');
-    // Recuerdo no se practica: necesita que pase un rato
-    const boton = t.id === 'recuerdo' ? `<small>${tiene_recuerdo ? 'En espera' : 'Sale solo'}</small>` : `<button class="b-btn is-small" type="button" data-tipo="${t.id}" aria-label="Practicar ${esc(t.nombre)}">Practicar</button>`;
-    return `<div class="tipo"><div><span class="fila"><strong>${esc(t.nombre)} <small>Nivel ${t.nivel}</small></strong><span class="b-num">${t.total ? pct(t.precision) : ''}</span></span>
-      <span class="b-bar"><i style="--value:${t.precision ?? 0}"></i></span><small>${nota}</small></div>${boton}</div>`;
+  const peor = (p, q) => (p.precision ?? 2) - (q.precision ?? 2);
+  if (area) {
+    $('tipos').innerHTML = v.filter((t) => t.area === area.id).sort(peor).map((t) => {
+      const apagado = a.apagados.includes(t.id);
+      // Recuerdo no se practica: necesita que pase un rato
+      const practicar = t.id === 'recuerdo' ? '' : `<button class="b-btn is-small" type="button" data-tipo="${t.id}" aria-label="Practicar ${esc(t.nombre)}">Practicar</button>`;
+      return fila(t, [t.total ? '' : 'Todavía sin hacer', tendencia(t), t.segundos ? `${decimal(t.segundos)} s de media` : '', t.id === 'recuerdo' ? 'Sale solo' : ''],
+        `<div class="mandos">${practicar}<button class="b-icon-btn" type="button" data-apagar="${t.id}" aria-label="${apagado ? 'Volver a incluir' : 'Quitar'} ${esc(t.nombre)}" data-tip="${apagado ? 'No sale al azar. Clic para incluirlo' : 'Sale al azar. Clic para quitarlo'}"><b-icon name="${apagado ? 'ban' : 'check'}"></b-icon></button></div>`, apagado ? 'apagada' : '');
+    }).join('');
+    return;
+  }
+  const orden = [...areas].sort(peor);
+  const flojo = orden[0].total >= 5 && orden[0].precision < 0.8 ? orden[0].id : null;
+  $('tipos').innerHTML = orden.map((x) => {
+    const juegos = v.filter((t) => t.area === x.id);
+    return fila(x, [x.id === flojo ? 'Lo que más te cuesta' : '', tendencia(x), `${juegos.length} juegos`], `<button class="b-btn is-small" type="button" data-area="${x.id}" aria-label="Ver los juegos de ${esc(x.nombre)}">Ver</button>`);
   }).join('');
+}
+
+async function cambiarVista(id) {
+  await fundir($('tipos'), 1, 0, 110);
+  abierta = id;
+  tipos(datos);
+  $('tipos').scrollTop = 0;
+  fundir($('tipos'), 0, 1, 180);
 }
 
 function fallos({ fallos: v, total }) {
   $('fallos').innerHTML = v.length ? v.map((f) => {
     const tuya = f.tuya ? esc(f.tuya) : 'sin respuesta';
-    const detalle = f.tipo === 'posiciones' ? rejilla(f.datos, f.tuya, true)
+    const detalle = f.datos.forma && !['campo', 'opciones'].includes(f.datos.forma) || f.datos.son_fichas ? ''
+      : f.tipo === 'posiciones' ? rejilla(f.datos, f.tuya, true)
       : f.tipo === 'palabras' ? `<span class="b-muted">Pusiste: ${tuya}</span>`
       : `<span class="b-muted">Pusiste ${tuya} · Era <span class="bien">${esc(f.correcta)}</span></span>`;
     return `<div class="fallo"><div><strong>${esc(f.pregunta)}</strong>${detalle}<small>${esc(f.nombre)} · ${esc(f.explicacion)}</small></div><button class="b-btn is-small" type="button" data-repetir="${f.id}">Repetir</button></div>`;
   }).join('') : `<p class="vacio">${total ? 'No te queda ningún fallo pendiente.' : 'Cuando falles un reto quedará aquí, con la respuesta y la explicación, para que lo repitas.'}</p>`;
 }
 
-function ajustes({ ajustes: a, tipos: v, inicio }) {
+function ajustes({ ajustes: a, tipos: v, areas, inicio }) {
   $('ritmos').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.min === a.min && +b.dataset.max === a.max));
   $('pausado').checked = a.pausado;
   $('inicio').checked = inicio;
-  if (!$('cuales').childElementCount) $('cuales').innerHTML = v.map((t) => `<label class="b-switch"><span class="b-copy"><span>${esc(t.nombre)}</span></span><input type="checkbox" value="${t.id}"></label>`).join('');
-  $('cuales').querySelectorAll('input').forEach((i) => { i.checked = !a.apagados.includes(i.value); });
+  if (!$('cuales').childElementCount) $('cuales').innerHTML = areas.map((x) => `<label class="b-switch"><span class="b-copy"><span>${esc(x.nombre)}</span></span><input type="checkbox" value="${x.id}"></label>`).join('');
+  $('cuales').querySelectorAll('input').forEach((i) => { i.checked = v.some((t) => t.area === i.value && !a.apagados.includes(t.id)); });
 }
 
 async function pintar() {
@@ -75,12 +101,21 @@ async function guardar(cambios) {
   try {
     await invoke('ajustar', { ajustes: { ...datos.ajustes, ...cambios } });
     $('error').textContent = '';
-  } catch (e) { $('error').textContent = e; ajustes(datos); }
+  } catch (e) {
+    $('error').textContent = e;
+    ajustes(datos);
+    if (!Blast.isShown($('capa'))) Blast.toast({ title: String(e), tone: 'warning' });
+  }
 }
 
 $('uno').onclick = () => invoke('practicar', {});
 $('todo').onclick = (e) => {
   const b = e.target.closest('button');
+  if (b?.dataset.area) cambiarVista(b.dataset.area);
+  if (b?.dataset.apagar) {
+    const id = b.dataset.apagar, v = datos.ajustes.apagados;
+    guardar({ apagados: v.includes(id) ? v.filter((x) => x !== id) : [...v, id] });
+  }
   if (b?.dataset.tipo) invoke('practicar', { tipo: b.dataset.tipo });
   if (b?.dataset.repetir) invoke('practicar', { repetir: +b.dataset.repetir });
 };
@@ -88,7 +123,12 @@ $('ajustes').onclick = () => Blast.open($('capa'));
 $('cerrar').onclick = () => Blast.close($('capa'));
 $('ritmos').onclick = (e) => { const b = e.target.closest('button'); if (b) guardar({ min: +b.dataset.min, max: +b.dataset.max }); };
 $('pausado').onchange = (e) => guardar({ pausado: e.target.checked });
-$('cuales').onchange = () => guardar({ apagados: [...$('cuales').querySelectorAll('input:not(:checked)')].map((i) => i.value) });
+$('cuales').onchange = ({ target }) => {
+  const suyos = datos.tipos.filter((t) => t.area === target.value).map((t) => t.id);
+  const resto = datos.ajustes.apagados.filter((id) => !suyos.includes(id));
+  guardar({ apagados: target.checked ? resto : [...resto, ...suyos] });
+};
+$('volver').onclick = () => cambiarVista(null);
 $('inicio').onchange = async (e) => {
   try { await invoke('con_windows', { activo: e.target.checked }); $('error').textContent = ''; }
   catch (x) { $('error').textContent = `No se pudo cambiar: ${x}`; e.target.checked = !e.target.checked; }

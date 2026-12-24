@@ -41,3 +41,7 @@ main { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.55fr) min
 .ritmos .b-choice[aria-pressed="true"] small { color: #4a4a4a; }
 .cuales { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
 .b-error:empty { display: none; }
+.cabeza { min-height: 36px; }
+.mandos { display: flex !important; align-items: center; gap: 6px !important; }
+.apagada > div:first-child { opacity: .5; }
+.tipos .tipo { padding: 13px 0; }
