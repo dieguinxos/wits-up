@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Wits Up</title>
+  <link rel="stylesheet" href="blast/blast-ui.css">
+  <link rel="stylesheet" href="comun.css">
+  <link rel="stylesheet" href="avance.css">
+</head>
+<body class="b-ui">
+  <header>
+    <h1>Wits Up</h1>
+    <span class="b-muted" id="estado" role="status"></span>
+    <button class="b-btn fin" type="button" id="ajustes"><b-icon name="gear"></b-icon>Ajustes</button>
+    <button class="b-btn is-primary" type="button" id="uno">Hacer un reto</button>
+  </header>
+  <main id="todo" style="opacity:0">
+    <section class="b-panel avance" aria-label="Tu avance"><div id="cifras"></div><div id="grafica"></div></section>
+    <section class="b-panel tipos" aria-label="Por ejercicio"><h2>Por ejercicio</h2><div id="tipos"></div></section>
+    <section class="b-panel fallos" aria-label="Tus fallos"><h2>Fallos por repasar</h2><div id="fallos"></div></section>
+  </main>
+
+  <div class="b-layer" id="capa" hidden>
+    <section class="b-dialog" role="dialog" aria-modal="true" aria-label="Ajustes">
+      <h2>Ajustes</h2>
+      <p>Cada cuánto aparece un reto</p>
+      <div class="ritmos" id="ritmos">
+        <button class="b-choice" type="button" data-min="15" data-max="45"><span class="b-copy"><strong>Seguido</strong><small>15 a 45 min</small></span></button>
+        <button class="b-choice" type="button" data-min="30" data-max="90"><span class="b-copy"><strong>Normal</strong><small>30 a 90 min</small></span></button>
+        <button class="b-choice" type="button" data-min="60" data-max="180"><span class="b-copy"><strong>Tranquilo</strong><small>1 a 3 horas</small></span></button>
+      </div>
+      <label class="b-switch"><span class="b-copy"><strong>Pausar los avisos</strong></span><input type="checkbox" id="pausado"></label>
+      <label class="b-switch"><span class="b-copy"><strong>Abrir al encender el PC</strong></span><input type="checkbox" id="inicio"></label>
+      <p>Qué ejercicios pueden salir</p>
+      <div class="cuales" id="cuales"></div>
+      <span class="b-error" id="error" role="alert"></span>
+      <footer class="b-dialog-actions"><button class="b-btn" type="button" id="cerrar">Listo</button></footer>
+    </section>
+  </div>
+  <script src="blast/blast-ui.js"></script>
+  <script src="comun.js"></script>
+  <script src="avance.js"></script>
+</body>
+</html>

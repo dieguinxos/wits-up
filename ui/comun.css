@@ -1,0 +1,13 @@
+@font-face { font-family: Inter; src: url(fuentes/inter.woff2) format('woff2'); font-weight: 100 900; }
+@font-face { font-family: Montserrat; src: url(fuentes/montserrat.woff2) format('woff2'); font-weight: 100 900; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--b-bg); user-select: none; cursor: default; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.bien { color: var(--b-success); }
+.mal { color: var(--b-danger-text); }
+
+.rejilla { display: grid; grid-template-columns: repeat(var(--lado), var(--celda, 48px)); gap: 6px; justify-content: center; }
+.rejilla > * { width: var(--celda, 48px); height: var(--celda, 48px); display: grid; place-items: center; border-radius: 10px; background: var(--b-fill); transition: background .15s ease; }
+.rejilla > .on { background: #fff; color: #121212; }
+.rejilla > .sobra { background: var(--b-danger); }
+.rejilla.mini { --celda: 14px; gap: 3px; justify-content: start; }
+.rejilla.mini > * { border-radius: 4px; font-size: 8px; }

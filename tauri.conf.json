@@ -1,0 +1,24 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Wits Up",
+  "version": "1.0.0",
+  "identifier": "com.blast.witsup",
+  "build": { "frontendDist": "ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost",
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "deb", "appimage"],
+    "icon": ["icons/icon.ico", "icons/icon.png"],
+    "category": "Education",
+    "publisher": "Blast",
+    "shortDescription": "Ejercicios mentales cortos que aparecen al azar",
+    "windows": { "nsis": { "installMode": "currentUser", "languages": ["Spanish"] }, "webviewInstallMode": { "type": "downloadBootstrapper" } }
+  }
+}

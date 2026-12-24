@@ -1,0 +1,41 @@
+body { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 14px; padding: 16px; }
+header { display: flex; align-items: center; gap: 12px; padding-left: 6px; }
+header h1 { font-size: 20px; }
+.fin { margin-left: auto; }
+main { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.55fr) minmax(300px, 1fr); gap: 14px; min-height: 0; }
+.tipos { grid-area: 1 / 2 / 3 / 3; }
+.tipos, .fallos { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; min-height: 0; }
+#tipos, #fallos { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #444 transparent; }
+
+#cifras { display: flex; align-items: end; gap: 28px; }
+#cifras strong { display: block; font: 700 22px/1.1 var(--b-heading); font-variant-numeric: tabular-nums; }
+#cifras .heroe strong { font-size: 52px; }
+#cifras .leyenda { margin-left: auto; display: flex; gap: 14px; color: var(--b-muted); font-size: 12px; }
+.leyenda span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--tono); }
+
+.columnas { position: relative; display: flex; gap: 6px; height: 130px; margin-top: 18px; }
+.columnas > div { flex: 1; display: grid; grid-template-rows: minmax(0, 1fr) 18px; gap: 6px; text-align: center; font-size: 11px; color: var(--b-muted); }
+.pila { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; border-radius: 8px; transition: background .2s ease; }
+.columnas > div:hover .pila { background: var(--b-fill); }
+.pila i { width: 100%; max-width: 24px; flex: 0 0 auto; }
+.pila i:first-child { border-radius: 4px 4px 0 0; }
+.pila .f { background: #cf3737; }
+.pila .a { background: #d9d9d9; }
+.pila .cero { height: 2px; background: var(--b-fill); }
+
+.tipo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; padding: 11px 0; }
+.tipo > div { display: grid; gap: 7px; }
+.tipo .fila { display: flex; justify-content: space-between; gap: 10px; }
+.tipo .b-bar > i { background: #d9d9d9; animation: none; }
+.fallo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 14px; margin-bottom: 6px; border-radius: 14px; background: var(--b-card); }
+.fallo > div { display: grid; gap: 3px; min-width: 0; }
+.fallo strong { font-weight: 600; font-size: 14px; }
+.vacio { color: var(--b-muted); padding: 8px 0; max-width: 420px; }
+
+.b-dialog { width: min(480px, 100%); scrollbar-width: none; }
+.ritmos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ritmos .b-choice { background: var(--b-fill); }
+.ritmos .b-choice[aria-pressed="true"] { background: #fff; color: #121212; }
+.ritmos .b-choice[aria-pressed="true"] small { color: #4a4a4a; }
+.cuales { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+.b-error { min-height: 16px; }

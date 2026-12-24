@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Wits Up</title>
+  <link rel="stylesheet" href="blast/blast-ui.css">
+  <link rel="stylesheet" href="comun.css">
+  <link rel="stylesheet" href="reto.css">
+</head>
+<body class="b-ui">
+  <header data-tauri-drag-region>
+    <h1 id="nombre" data-tauri-drag-region></h1>
+    <span class="b-muted" id="nivel" data-tauri-drag-region></span>
+    <button class="b-icon-btn" type="button" id="cerrar" aria-label="Cerrar"><b-icon name="close"></b-icon></button>
+  </header>
+  <main id="cuerpo"></main>
+  <p class="sr" id="voz" aria-live="polite"></p>
+  <script src="blast/blast-ui.js"></script>
+  <script src="comun.js"></script>
+  <script src="reto.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{ "identifier": "default", "description": "Permisos de las dos ventanas", "windows": ["avance", "reto"], "permissions": ["core:default", "core:window:allow-start-dragging"] }
