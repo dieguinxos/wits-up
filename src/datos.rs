@@ -1,6 +1,7 @@
 //! Historial, niveles y ajustes. El historial solo crece (una línea por reto)
 //! y el resto va en estado.json, que se escribe entero y se renombra.
 use crate::ejercicios::{self, Pendiente, Reto, AREAS, TIPOS};
+use crate::juegos;
 use chrono::{Duration, Local, NaiveDate, TimeZone};
 use rand::{seq::SliceRandom, Rng};
 use serde::{Deserialize, Serialize};
@@ -59,6 +60,9 @@ pub struct Registro {
     pub nivel: u8,
     pub resultado: Resultado,
     pub segundos: f64,
+    /// Milisegundos en los juegos con récord; menos es mejor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marca: Option<u32>,
     pub pregunta: String,
     #[serde(default)]
     pub tuya: String,
@@ -116,6 +120,10 @@ impl Datos {
 
     pub fn nivel(&self, tipo: &str) -> u8 {
         self.estado.niveles.get(tipo).copied().unwrap_or_default().nivel
+    }
+
+    pub fn record(&self, tipo: &str) -> Option<u32> {
+        self.historial.iter().filter(|r| r.tipo == tipo).filter_map(|r| r.marca).min()
     }
 
     fn hechos(&self) -> impl DoubleEndedIterator<Item = &Registro> {
@@ -178,6 +186,7 @@ impl Datos {
             nivel: reto.nivel,
             resultado,
             segundos: (segundos * 10.0).round() / 10.0,
+            marca: juegos::marca(reto, tuya),
             pregunta: reto.pregunta.clone(),
             tuya: tuya.chars().take(300).collect(),
             reto: (resultado == Resultado::Fallo).then(|| reto.clone()),
@@ -231,7 +240,7 @@ impl Datos {
                 let ultimos = precision(v.iter().take(10).copied());
                 let previos = if v.len() >= 15 { precision(v.iter().skip(10).take(10).copied()) } else { None };
                 let t: Vec<f64> = v.iter().take(10).filter(|r| r.resultado == Resultado::Acierto).map(|r| r.segundos).collect();
-                json!({ "id": id, "nombre": nombre, "area": area, "nivel": self.nivel(id), "total": v.len(), "precision": ultimos, "antes": previos,
+                json!({ "id": id, "nombre": nombre, "area": area, "nivel": self.nivel(id), "total": v.len(), "precision": ultimos, "antes": previos, "record": self.record(id),
                     "segundos": (!t.is_empty()).then(|| t.iter().sum::<f64>() / t.len() as f64) })
             })
             .collect();
@@ -315,6 +324,22 @@ mod pruebas {
         assert_eq!(s["dias"][13]["aciertos"], 1);
         assert_eq!(s["dias"][12]["fallos"], 1);
         assert_eq!(d.nivel("calculo"), 1, "repetir no mueve el nivel");
+    }
+
+    #[test]
+    fn el_record_es_el_mejor_y_sobrevive_al_reinicio() {
+        let mut d = nuevo("record");
+        let r = ejercicios::generar("reflejos", 1);
+        assert_eq!(d.record("reflejos"), None);
+        // Un promedio lento también vale como récord; adelantarse demasiado, no
+        for (valor, mejor) in [("0;600,600,600,600,600", 600), ("1;250,250,250,250,250", 250), ("0;300,300,300,300,300", 250), ("3;150,150,150,150,150", 250)] {
+            d.registrar(&r, Resultado::Fallo, valor, 1.0, None, 0);
+            assert_eq!(d.record("reflejos"), Some(mejor));
+        }
+        d.registrar(&r, Resultado::Saltado, "", 0.0, None, 0);
+        let d = Datos::abrir(d.dir.clone()).unwrap();
+        assert_eq!((d.historial.len(), d.record("reflejos")), (5, Some(250)));
+        assert_eq!(d.record("serie"), None);
     }
 
     #[test]

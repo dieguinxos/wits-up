@@ -20,6 +20,7 @@ pub fn generar(r: &mut ThreadRng, tipo: &str, n: u8) -> Option<Reto> {
         "contar" => contar(r, n, k),
         "numeros" => numeros(r, n),
         "frena" => frena(r, n, k),
+        "reflejos" => reflejos(r, n),
         "anagrama" => anagrama(r, n, k),
         "vocales" => vocales(r, n, k),
         "significado" => significado(r, n, k),
@@ -203,6 +204,29 @@ fn frena(r: &mut ThreadRng, n: u8, k: usize) -> Reto {
     let ms = 1150 - 55 * n as u64;
     let datos = json!({ "forma": "frena", "senales": v, "si": si, "no": no, "ms": ms });
     Reto::nuevo("frena", n, format!("Frenar a tiempo en {nos} de {total} señales"), datos, lista_de(&v), "Se permite un solo despiste. Vale más ir un poco más lento que adelantarse".into())
+}
+
+/// Cinco toques; cuenta el promedio. La espera cambia para que no se pueda adivinar.
+fn reflejos(r: &mut ThreadRng, n: u8) -> Reto {
+    let meta = 480 - 20 * n as u64;
+    let esperas: Vec<u64> = (0..5 + ADELANTOS).map(|_| r.gen_range(1200..=3800)).collect();
+    let datos = json!({ "forma": "reflejos", "toques": 5, "esperas": esperas, "adelantos": ADELANTOS, "meta": meta });
+    let exp = format!("En este nivel se pide un promedio de {meta} ms o menos");
+    Reto::nuevo("reflejos", n, format!("Reaccionar en {meta} ms o menos"), datos, format!("0;{}", lista_de(&[meta; 5])), exp)
+}
+/// Veces que se puede tocar antes de tiempo; a la siguiente se pierde.
+const ADELANTOS: usize = 2;
+
+/// Promedio en milisegundos de un «adelantos;toque,toque…». Menos es mejor, y de aquí sale el récord.
+/// Nadie reacciona en menos de 100 ms: eso es haberse adelantado.
+pub fn marca(reto: &Reto, valor: &str) -> Option<u32> {
+    if reto.tipo != "reflejos" {
+        return None;
+    }
+    let (antes, toques) = valor.split_once(';')?;
+    let v = toques.split(',').map(|x| x.trim().parse().ok()).collect::<Option<Vec<u32>>>()?;
+    let vale = antes.parse::<usize>().ok()? <= ADELANTOS && v.len() == 5 && v.iter().all(|x| (100..=1500).contains(x));
+    vale.then(|| (v.iter().sum::<u32>() as f64 / 5.0).round() as u32)
 }
 
 // ── Lenguaje ─────────────────────────────────────────────────────────────
@@ -629,6 +653,7 @@ pub fn corregir(reto: &Reto, valor: &str) -> Option<bool> {
             let (a, b) = (partes(&reto.respuesta), partes(valor));
             a.len() == b.len() && a.iter().zip(&b).filter(|(x, y)| x != y).count() <= 1
         }
+        "reflejos" => marca(reto, valor).is_some_and(|m| Some(m as u64) <= d["meta"].as_u64()),
         "lista" => {
             let (mut a, mut b) = (partes(&reto.respuesta), partes(valor));
             a.sort();
@@ -752,6 +777,12 @@ mod pruebas {
         assert!(r.corregir(&v.join(",")), "se permite un despiste");
         v[1] = "9".into();
         assert!(!r.corregir(&v.join(",")));
+        let r = generar("reflejos", 1);
+        assert!(r.corregir("2;460,460,460,460,460") && !r.corregir("0;461,461,461,461,461"));
+        assert_eq!(marca(&r, "0;200,210,220,230,241"), Some(220));
+        for trampa in ["3;200,200,200,200,200", "0;99,200,200,200,200", "0;200,200", "200,200,200,200,200", "0;200,200,200,200,x"] {
+            assert_eq!(marca(&r, trampa), None, "{trampa}");
+        }
         let r = generar("parejas", 1);
         assert!(r.corregir("2") && !r.corregir("3"));
         assert_eq!(evaluar(&[2, 3, 4], &['+', '×']), 14);

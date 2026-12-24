@@ -162,7 +162,7 @@ fn reto_actual(est: State<App>) -> Option<Value> {
     let a = bloquear(&est.actual);
     let a = a.as_ref()?;
     let r = &a.reto;
-    Some(json!({ "tipo": r.tipo, "nombre": ejercicios::nombre(&r.tipo), "intro": ejercicios::ficha(&r.tipo).3, "nivel": r.nivel, "datos": r.datos, "mostrar_ms": r.mostrar_ms, "directo": a.directo, "repite": a.repite.is_some() }))
+    Some(json!({ "tipo": r.tipo, "nombre": ejercicios::nombre(&r.tipo), "intro": ejercicios::ficha(&r.tipo).3, "nivel": r.nivel, "datos": r.datos, "mostrar_ms": r.mostrar_ms, "directo": a.directo, "repite": a.repite.is_some(), "record": bloquear(&est.datos).record(&r.tipo) }))
 }
 
 #[tauri::command]
@@ -177,14 +177,16 @@ fn responder(app: AppHandle, est: State<App>, valor: String) -> Result<Value, St
     let mut actual = bloquear(&est.actual);
     let a = actual.as_mut().filter(|a| !a.resuelto && a.inicio.is_some()).ok_or("Este reto ya terminó")?;
     let s = (a.inicio.unwrap().elapsed().as_secs_f64() - a.reto.mostrar_ms as f64 / 1000.0).max(0.1);
-    let ok = a.reto.corregir(&valor);
-    a.resuelto = true;
     let mut d = bloquear(&est.datos);
+    let (marca, record) = (juegos::marca(&a.reto, &valor), d.record(&a.reto.tipo));
+    // Batir el récord siempre cuenta como acierto, aunque no llegue a lo que pide el nivel
+    let ok = a.reto.corregir(&valor) || marca.zip(record).is_some_and(|(m, r)| m < r);
+    a.resuelto = true;
     let antes = d.nivel(&a.reto.tipo);
     d.registrar(&a.reto, if ok { Resultado::Acierto } else { Resultado::Fallo }, &valor, s, a.repite, ahora());
     a.dato = d.sembrar(ahora());
     let salida = json!({
-        "acierto": ok, "correcta": a.reto.respuesta, "explicacion": a.reto.explicacion, "segundos": s,
+        "acierto": ok, "correcta": a.reto.respuesta, "explicacion": a.reto.explicacion, "segundos": s, "marca": marca, "record": record,
         "antes": antes, "nivel": d.nivel(&a.reto.tipo), "guarda": a.dato.as_ref().map(|p| &p.frase),
         "contadas": (a.reto.tipo == "palabras").then(|| ejercicios::palabras_validas(&a.reto.datos, &valor)),
     });

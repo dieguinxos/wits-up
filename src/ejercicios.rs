@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 pub const AREAS: [(&str, &str); 6] = [("memoria", "Memoria"), ("atencion", "Atención"), ("lenguaje", "Lenguaje"), ("numeros", "Números"), ("logica", "Lógica"), ("espacio", "Espacio")];
 
 /// (id, nombre, área, qué hay que hacer)
-pub const TIPOS: [(&str, &str, &str, &str); 31] = [
+pub const TIPOS: [(&str, &str, &str, &str); 32] = [
     ("secuencia", "Secuencia", "memoria", "Verás unos números por unos segundos. Después los escribes."),
     ("posiciones", "Posiciones", "memoria", "Se encienden unas casillas. Después las marcas tú."),
     ("parejas", "Parejas", "memoria", "Verás las cartas un momento. Después encuentra las parejas."),
@@ -20,6 +20,7 @@ pub const TIPOS: [(&str, &str, &str, &str); 31] = [
     ("contar", "Contar", "atencion", "Cuenta solo las fichas que te piden."),
     ("numeros", "Números en orden", "atencion", "Toca los números en orden contra el reloj."),
     ("frena", "Frena", "atencion", "Toca rápido, pero no cuando salga la señal equivocada."),
+    ("reflejos", "Reflejos", "atencion", "Toca apenas se ponga verde. A ver si bates tu récord."),
     ("palabras", "Palabras", "lenguaje", "Tienes 40 segundos para escribir palabras."),
     ("anagrama", "Letras revueltas", "lenguaje", "Ordena las letras y forma una palabra."),
     ("vocales", "Sin vocales", "lenguaje", "Adivina la palabra a la que le faltan las vocales."),

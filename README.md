@@ -2,8 +2,9 @@
 
 Ejercicios mentales cortos que aparecen al azar en la pantalla, para que la cabeza no se oxide. Para Windows y Linux, gratis y sin cuentas.
 
-- **31 juegos en seis áreas:** memoria, atención, lenguaje, números, lógica y espacio. Van rotando para no repetir los recientes.
+- **32 juegos en seis áreas:** memoria, atención, lenguaje, números, lógica y espacio. Van rotando para no repetir los recientes.
 - **Se ajusta a ti:** sube de nivel con dos aciertos seguidos, baja con un fallo, y lo que más te cuesta sale más seguido.
+- **Récords:** en Reflejos se guarda tu mejor promedio, y al jugar ves cuál tienes que batir.
 - **Tu avance:** aciertos y fallos por día, nivel y tendencia de cada ejercicio, y los fallos con su explicación para repetirlos.
 - **No molesta:** espera si hay algo a pantalla completa o si no estás frente al PC, y no te quita el teclado al aparecer.
 - **Liviano:** en espera es solo un proceso junto al reloj; la ventana se crea al usarla y se destruye al cerrarla.

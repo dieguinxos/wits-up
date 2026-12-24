@@ -45,7 +45,7 @@ function tipos({ areas, tipos: v, ajustes: a }) {
       const apagado = a.apagados.includes(t.id);
       // Recuerdo no se practica: necesita que pase un rato
       const practicar = t.id === 'recuerdo' ? '' : `<button class="b-btn is-small" type="button" data-tipo="${t.id}" aria-label="Practicar ${esc(t.nombre)}">Practicar</button>`;
-      return fila(t, [t.total ? '' : 'Todavía sin hacer', tendencia(t), t.segundos ? `${decimal(t.segundos)} s de media` : '', t.id === 'recuerdo' ? 'Sale solo' : ''],
+      return fila(t, [t.total ? '' : 'Todavía sin hacer', tendencia(t), t.record ? `Récord: ${t.record} ms` : t.segundos ? `${decimal(t.segundos)} s de media` : '', t.id === 'recuerdo' ? 'Sale solo' : ''],
         `<div class="mandos">${practicar}<button class="b-icon-btn" type="button" data-apagar="${t.id}" aria-label="${apagado ? 'Volver a incluir' : 'Quitar'} ${esc(t.nombre)}" data-tip="${apagado ? 'No sale al azar. Clic para incluirlo' : 'Sale al azar. Clic para quitarlo'}"><b-icon name="${apagado ? 'ban' : 'check'}"></b-icon></button></div>`, apagado ? 'apagada' : '');
     }).join('');
     return;

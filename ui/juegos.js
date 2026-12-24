@@ -192,6 +192,48 @@ const formas = {
     luego(ronda, 1300);
   },
 
+  // Mide desde que el verde se pinta hasta el toque, con la hora del propio evento
+  async reflejos(d) {
+    await poner(zona(`<p>${reto.record ? `Tu récord: <strong>${reto.record} ms</strong>` : 'Vas por tu primer récord'}</p><button class="senal ancha" type="button" id="senal"></button><p class="b-muted" id="pie">Haz clic o usa la barra espaciadora</p>`));
+    const s = $('senal'), tiempos = [];
+    let estado = 'quieta', verde = 0, ronda = 0, antes = 0;
+    const ver = (e, t) => { estado = e; s.dataset.estado = e; s.textContent = t; };
+    const seguir = (ms) => luego(tiempos.length === d.toques || antes > d.adelantos ? () => enviar(`${antes};${tiempos.join(',')}`) : esperar, ms);
+    const anotar = (ms) => {
+      clearTimeout(temporizador);
+      tiempos.push(ms);
+      ver('quieta', `${ms} ms`);
+      $('pie').textContent = `${tiempos.length} de ${d.toques}`;
+      seguir(850);
+    };
+    const esperar = () => {
+      ver('espera', 'Espera…');
+      luego(() => requestAnimationFrame(() => {
+        if (estado !== 'espera') return;
+        ver('ya', '¡Ya!');
+        verde = performance.now();
+        luego(() => anotar(1500), 1500);
+      }), d.esperas[ronda++]);
+    };
+    const tocar = (e) => {
+      const ms = Math.round(e.timeStamp - verde);
+      if (estado === 'ya' && ms >= 100) return anotar(Math.min(ms, 1500));
+      if (estado !== 'ya' && estado !== 'espera') return;
+      clearTimeout(temporizador);
+      antes++;
+      ver('antes', 'Muy pronto');
+      const quedan = d.adelantos - antes;
+      $('pie').textContent = quedan > 0 ? 'Puedes adelantarte una vez más' : quedan === 0 ? 'Si te adelantas otra vez, pierdes' : 'Te adelantaste demasiado';
+      seguir(1300);
+    };
+    s.onpointerdown = tocar;
+    s.onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) tocar(e); } };
+    s.focus({ focusVisible: false });
+    await invoke('empezar');
+    ver('quieta', 'Prepárate');
+    luego(esperar, 1100);
+  },
+
   async objetivo(d) {
     await poner(zona(`<p class="b-muted">Elige números que sumen</p><p class="grande">${d.total}</p><div class="chips grandes">${d.numeros.map((n) => `<button class="b-btn" type="button" role="checkbox" aria-checked="false">${n}</button>`).join('')}</div>`, boton('listo', 'Comprobar')));
     const chips = [...cuerpo.querySelectorAll('.chips button')];
@@ -230,4 +272,4 @@ const soluciones = {
   sudoku: (d, r) => casillas(4, [...r].map((n, i) => `<i class="${d.celdas[i] ? '' : 'puesta'}">${n}</i>`).join(''), 'resuelto'),
 };
 // Juegos cuya respuesta en bruto no le dice nada a una persona
-const SIN_TEXTO = ['parejas', 'simon', 'marcar', 'colores', 'tablero', 'numeros', 'frena', 'objetivo'];
+const SIN_TEXTO = ['parejas', 'simon', 'marcar', 'colores', 'tablero', 'numeros', 'frena', 'reflejos', 'objetivo'];

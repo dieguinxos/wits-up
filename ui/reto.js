@@ -144,14 +144,18 @@ async function enviar(valor) {
   else if (!r.acierto && soluciones[f]?.(reto.datos, r.correcta)) detalle = soluciones[f](reto.datos, r.correcta);
   else detalle = r.acierto || SIN_TEXTO.includes(f) ? '' : `<p>Era <strong>${esc(t === 'secuencia' ? r.correcta.split('').join(' ') : r.correcta)}</strong></p>`;
   const sigue = reto.directo && !reto.repite;
+  const conRecord = f === 'reflejos', bate = r.marca && (!r.record || r.marca < r.record);
+  const titulo = bate ? 'Nuevo récord' : r.acierto ? 'Bien' : 'Esta vez no';
+  if (conRecord) detalle = r.marca ? `<p class="marca">${r.marca} <small>ms</small></p><p class="b-muted">${!r.record ? 'Es tu primera marca' : bate ? `Antes: ${r.record} ms` : `Tu récord: ${r.record} ms`}</p>` : '<p>Te adelantaste demasiadas veces</p>';
+  const pie = [conRecord ? '' : `${decimal(r.segundos)} s`, nivel].filter(Boolean).join(' · ');
   await poner(`<div class="centro">
-      <p class="grande largo ${r.acierto ? 'bien' : 'mal'}">${r.acierto ? 'Bien' : 'Esta vez no'}</p>
+      <p class="grande largo ${r.acierto || bate ? 'bien' : 'mal'}">${titulo}</p>
       ${detalle}
-      ${t === 'posiciones' || (f === 'sudoku' && !r.acierto) ? '' : `<p class="b-muted">${esc(r.explicacion)}</p>`}
-      <p class="b-muted">${decimal(r.segundos)} s${nivel ? ` · ${nivel}` : ''}</p>
+      ${t === 'posiciones' || (f === 'sudoku' && !r.acierto) || (conRecord && (r.acierto || !r.marca)) ? '' : `<p class="b-muted">${esc(r.explicacion)}</p>`}
+      ${pie ? `<p class="b-muted">${pie}</p>` : ''}
     </div>
     <div class="acciones"><button class="b-btn" type="button" id="b1">${sigue ? 'Terminar' : 'Ver mi avance'}</button><button class="b-btn is-primary" type="button" id="b2">${sigue ? 'Otro' : 'Listo'}</button></div>`);
-  $('voz').textContent = r.acierto ? 'Bien' : `Esta vez no. ${r.explicacion}`;
+  $('voz').textContent = conRecord ? `${titulo}. ${r.marca ? `${r.marca} milisegundos` : 'Te adelantaste'}` : r.acierto ? 'Bien' : `Esta vez no. ${r.explicacion}`;
   // El dato para más tarde va solo en su pantalla: junto al resultado no se veía
   const seguir = (f) => async () => { if (r.guarda) await presentar(r.guarda); f(); };
   $('b1').onclick = seguir(() => { if (!sigue) invoke('ver_avance'); cerrar(); });
