@@ -2,7 +2,7 @@
 
 Ejercicios mentales cortos que aparecen al azar en la pantalla, para que la cabeza no se oxide. Para Windows y Linux, gratis y sin cuentas.
 
-- **Siete ejercicios:** cálculo, secuencias, posiciones, series, palabras, orden lógico y recuerdo (un dato que te pregunta un rato después).
+- **31 juegos en seis áreas:** memoria, atención, lenguaje, números, lógica y espacio. Van rotando para no repetir los recientes.
 - **Se ajusta a ti:** sube de nivel con dos aciertos seguidos, baja con un fallo, y lo que más te cuesta sale más seguido.
 - **Tu avance:** aciertos y fallos por día, nivel y tendencia de cada ejercicio, y los fallos con su explicación para repetirlos.
 - **No molesta:** espera si hay algo a pantalla completa o si no estás frente al PC, y no te quita el teclado al aparecer.
@@ -29,6 +29,7 @@ npx @tauri-apps/cli@2 build
 Con `WITSUP_DATOS=<carpeta>` usa datos aparte, para pruebas.
 
 - `src/ejercicios.rs`: genera y corrige los retos.
+- `src/juegos.rs` y `src/bancos.rs`: los juegos por área y sus palabras.
 - `src/datos.rs`: historial, niveles y estadísticas.
 - `src/pantalla.rs`: pantalla completa e inactividad en cada sistema.
 - `ui/`: las dos ventanas. `ui/blast` es una copia de blast_ui.

@@ -1,5 +1,6 @@
 // Cómo se dibuja cada forma de juego. Cada función recibe los datos y pinta;
 // al terminar llama a enviar(). La corrección siempre la hace Rust.
+// Lo que se marca usa aria-checked: blast_ui alterna aria-pressed por su cuenta.
 const zona = (centro, pie = '') => `<div class="centro">${centro}</div>${pie}`;
 const texto = (t) => (t ? `<p class="grande${t.length > 16 ? ' largo' : ''}${t.length > 44 ? ' frase' : ''}">${esc(t)}</p>` : '');
 const apagado = (t) => (t ? `<p class="b-muted" id="pie">${esc(t)}</p>` : '');
@@ -44,13 +45,13 @@ const formas = {
     await poner(zona(`<div class="palabras">${d.previo.map((p) => `<span>${esc(p)}</span>`).join('')}</div>${apagado('Memoriza las palabras')}`));
     await invoke('empezar');
     luego(async () => {
-      await poner(zona(`<div class="chips">${d.opciones.map((p) => `<button class="b-btn is-small" type="button" aria-pressed="false" data-chip="${esc(p)}">${esc(p)}</button>`).join('')}</div>${apagado(d.pie)}`, boton('listo', 'Comprobar')));
+      await poner(zona(`<div class="chips">${d.opciones.map((p) => `<button class="b-btn is-small" type="button" role="checkbox" aria-checked="false" data-chip="${esc(p)}">${esc(p)}</button>`).join('')}</div>${apagado(d.pie)}`, boton('listo', 'Comprobar')));
       const chips = [...cuerpo.querySelectorAll('[data-chip]')];
-      const puestos = () => chips.filter((c) => c.getAttribute('aria-pressed') === 'true');
+      const puestos = () => chips.filter((c) => c.getAttribute('aria-checked') === 'true');
       for (const c of chips) c.onclick = () => {
-        const on = c.getAttribute('aria-pressed') !== 'true';
+        const on = c.getAttribute('aria-checked') !== 'true';
         if (on && puestos().length >= d.cuantas) return;
-        c.setAttribute('aria-pressed', on);
+        c.setAttribute('aria-checked', on);
         const faltan = d.cuantas - puestos().length;
         $('pie').textContent = faltan ? `Te faltan ${faltan}` : 'Listas. Puedes comprobar';
       };
@@ -192,11 +193,11 @@ const formas = {
   },
 
   async objetivo(d) {
-    await poner(zona(`<p class="b-muted">Elige números que sumen</p><p class="grande">${d.total}</p><div class="chips grandes">${d.numeros.map((n) => `<button class="b-btn" type="button" aria-pressed="false">${n}</button>`).join('')}</div>`, boton('listo', 'Comprobar')));
+    await poner(zona(`<p class="b-muted">Elige números que sumen</p><p class="grande">${d.total}</p><div class="chips grandes">${d.numeros.map((n) => `<button class="b-btn" type="button" role="checkbox" aria-checked="false">${n}</button>`).join('')}</div>`, boton('listo', 'Comprobar')));
     const chips = [...cuerpo.querySelectorAll('.chips button')];
-    for (const c of chips) c.onclick = () => c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true');
+    for (const c of chips) c.onclick = () => c.setAttribute('aria-checked', c.getAttribute('aria-checked') !== 'true');
     // No se enseña cuánto llevas: sumarlo es parte del juego
-    $('listo').onclick = () => { const v = chips.flatMap((c, i) => (c.getAttribute('aria-pressed') === 'true' ? [i] : [])); if (v.length) enviar(v.join(',')); };
+    $('listo').onclick = () => { const v = chips.flatMap((c, i) => (c.getAttribute('aria-checked') === 'true' ? [i] : [])); if (v.length) enviar(v.join(',')); };
     await invoke('empezar');
   },
 

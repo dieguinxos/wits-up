@@ -43,7 +43,7 @@ textarea.b-input { width: 100%; height: 96px; font-size: 15px; user-select: text
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
 .chips .b-btn { min-height: 34px; font-size: 13px; }
 .chips.grandes .b-btn { min-width: 62px; min-height: 46px; border-radius: 16px; font-size: 18px; }
-.chips .b-btn[aria-pressed="true"], .chips .b-btn[aria-pressed="true"]:hover { background: #fff; color: #121212; }
+.chips .b-btn[aria-checked="true"], .chips .b-btn[aria-checked="true"]:hover { background: #fff; color: #121212; }
 .rejilla.grandes { --celda: 74px; gap: 8px; }
 .rejilla.cartas { --celda: 58px; --pieza: 32px; }
 .cartas button > span { transition: opacity .15s ease; }
