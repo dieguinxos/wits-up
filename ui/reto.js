@@ -140,7 +140,7 @@ async function enviar(valor) {
   await poner(`<div class="centro">
       <p class="grande largo ${r.acierto ? 'bien' : 'mal'}">${r.acierto ? 'Bien' : 'Esta vez no'}</p>
       ${detalle}
-      <p class="b-muted">${esc(r.explicacion)}</p>
+      ${t === 'posiciones' ? '' : `<p class="b-muted">${esc(r.explicacion)}</p>`}
       <p class="b-muted">${decimal(r.segundos)} s${nivel ? ` · ${nivel}` : ''}</p>
       ${r.guarda ? `<div class="guarda"><span class="b-muted">Guárdalo, te lo pregunto más tarde</span><strong>${esc(r.guarda)}</strong></div>` : ''}
     </div>

@@ -109,32 +109,26 @@ fn abrir_reto(app: &AppHandle, tipo: Option<String>, repetir: Option<u64>, direc
             .shadow(true)
             .always_on_top(true)
             .skip_taskbar(true)
-            .visible(false)
             .focused(directo)
             .background_color(tauri::window::Color(30, 30, 30, 255));
-        if directo {
-            b = b.center();
+        // La posición va antes de crearla: mostrarla después le daría el foco y
+        // el aviso no puede quitarle el teclado a lo que se esté escribiendo
+        match app.primary_monitor() {
+            Ok(Some(m)) if !directo => {
+                let (a, e) = (m.work_area(), m.scale_factor());
+                let x = (a.position.x as f64 + a.size.width as f64) / e - ANCHO - 20.0;
+                let y = (a.position.y as f64 + a.size.height as f64) / e - ALTO - 20.0;
+                b = b.position(x, y);
+            }
+            _ => b = b.center(),
         }
         if let Some(d) = aislado() {
             b = b.data_directory(d.join("webview"));
         }
-        match b.build() {
-            Ok(v) => {
-                if !directo {
-                    if let Ok(Some(m)) = v.primary_monitor() {
-                        let (a, e) = (m.work_area(), m.scale_factor());
-                        let x = a.position.x + a.size.width as i32 - ((ANCHO + 20.0) * e) as i32;
-                        let y = a.position.y + a.size.height as i32 - ((ALTO + 20.0) * e) as i32;
-                        let _ = v.set_position(tauri::PhysicalPosition::new(x, y));
-                    }
-                }
-                let _ = v.show();
-            }
-            Err(e) => {
-                eprintln!("No se pudo abrir el reto: {e}");
-                *bloquear(&est.actual) = None;
-                bloquear(&est.datos).programar(ahora());
-            }
+        if let Err(e) = b.build() {
+            eprintln!("No se pudo abrir el reto: {e}");
+            *bloquear(&est.actual) = None;
+            bloquear(&est.datos).programar(ahora());
         }
     });
 }
