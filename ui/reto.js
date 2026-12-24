@@ -21,6 +21,7 @@ async function iniciar() {
   reto = await invoke('reto_actual');
   if (!reto) return cerrar();
   enviado = false;
+  $('voz').textContent = '';
   $('nombre').textContent = reto.nombre;
   $('nivel').textContent = reto.repite ? 'Repetición' : `Nivel ${reto.nivel}`;
   if (reto.directo) return jugar();
@@ -108,11 +109,24 @@ async function jugar() {
     calculo: () => `<div class="centro">${grande(d.texto)}</div>${campo('Resultado')}`,
     serie: () => `<div class="centro">${grande(d.texto)}<p class="b-muted">¿Qué número sigue?</p></div>${campo('Número que sigue')}`,
     orden: () => `<div class="centro"><div class="pistas">${d.texto.split('. ').map((p) => `<p>${esc(p.replace(/\.$/, ''))}</p>`).join('')}</div><h2>${esc(d.pregunta)}</h2></div>${opciones(d.opciones)}`,
-    recuerdo: () => `<div class="centro"><p class="grande largo">${esc(d.pregunta)}</p></div>${d.opciones ? opciones(d.opciones) : campo('Número')}`,
+    recuerdo: () => `<div class="centro">${d.hace ? `<p class="b-muted">Lo memorizaste hace ${d.hace < 90 ? `${d.hace} minutos` : d.hace < 2880 ? `${Math.round(d.hace / 60)} horas` : `${Math.round(d.hace / 1440)} días`}</p>` : ''}<p class="grande largo">${esc(d.pregunta)}</p></div>${d.opciones ? opciones(d.opciones) : campo('Número')}`,
   };
   await poner(html[reto.tipo]());
   await invoke('empezar');
   activar();
+}
+
+// Enseña el dato y espera la decisión. Si se cierra o se rechaza, no se pregunta nunca
+function presentar(dato) {
+  return new Promise(async (ok) => {
+    $('nombre').textContent = 'Recuerdo';
+    $('nivel').textContent = '';
+    await poner(`<div class="centro"><p class="b-muted">Memoriza esto. Te lo pregunto en un rato</p><p class="grande largo">${esc(dato)}</p></div>
+      <div class="acciones"><button class="b-btn" type="button" id="paso">Ahora no</button><button class="b-btn is-primary" type="button" id="guardo">Ya lo memoricé</button></div>`);
+    $('voz').textContent = `Memoriza esto: ${dato}`;
+    $('paso').onclick = () => ok();
+    $('guardo').onclick = async () => { await invoke('guardar_dato'); ok(); };
+  });
 }
 
 async function enviar(valor) {
@@ -135,12 +149,13 @@ async function enviar(valor) {
       ${detalle}
       ${t === 'posiciones' || (f === 'sudoku' && !r.acierto) ? '' : `<p class="b-muted">${esc(r.explicacion)}</p>`}
       <p class="b-muted">${decimal(r.segundos)} s${nivel ? ` · ${nivel}` : ''}</p>
-      ${r.guarda ? `<div class="guarda"><span class="b-muted">Guárdalo, te lo pregunto más tarde</span><strong>${esc(r.guarda)}</strong></div>` : ''}
     </div>
     <div class="acciones"><button class="b-btn" type="button" id="b1">${sigue ? 'Terminar' : 'Ver mi avance'}</button><button class="b-btn is-primary" type="button" id="b2">${sigue ? 'Otro' : 'Listo'}</button></div>`);
   $('voz').textContent = r.acierto ? 'Bien' : `Esta vez no. ${r.explicacion}`;
-  $('b1').onclick = () => { if (!sigue) invoke('ver_avance'); cerrar(); };
-  $('b2').onclick = async () => { if (!sigue) return cerrar(); await invoke('otro'); iniciar(); };
+  // El dato para más tarde va solo en su pantalla: junto al resultado no se veía
+  const seguir = (f) => async () => { if (r.guarda) await presentar(r.guarda); f(); };
+  $('b1').onclick = seguir(() => { if (!sigue) invoke('ver_avance'); cerrar(); });
+  $('b2').onclick = seguir(async () => { if (!sigue) return cerrar(); await invoke('otro'); iniciar(); });
   $('b2').focus({ focusVisible: false });
 }
 

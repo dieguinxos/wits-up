@@ -14,7 +14,7 @@ pub const TIPOS: [(&str, &str, &str, &str); 31] = [
     ("simon", "Recorrido", "memoria", "Unas luces se encienden en orden. Repítelo."),
     ("falta", "La que falta", "memoria", "Mira bien las fichas: una va a desaparecer."),
     ("lista", "Lista de palabras", "memoria", "Memoriza unas palabras y después reconócelas."),
-    ("recuerdo", "Recuerdo", "memoria", "Hace un rato te pedí que guardaras un dato."),
+    ("recuerdo", "Recuerdo", "memoria", "Hace un rato guardaste un dato. A ver si lo recuerdas."),
     ("colores", "Colores cruzados", "atencion", "Di el color de la tinta, no lo que está escrito."),
     ("intruso", "El intruso", "atencion", "Hay una distinta entre muchas iguales."),
     ("contar", "Contar", "atencion", "Cuenta solo las fichas que te piden."),

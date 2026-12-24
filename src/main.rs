@@ -41,6 +41,8 @@ struct Actual {
     directo: bool,
     inicio: Option<Instant>,
     resuelto: bool,
+    /// Dato propuesto que todavía no se ha confirmado.
+    dato: Option<ejercicios::Pendiente>,
 }
 
 struct App {
@@ -100,7 +102,7 @@ fn abrir_reto(app: &AppHandle, tipo: Option<String>, repetir: Option<u64>, direc
                 },
                 None => d.elegir(tipo.as_deref(), ahora()),
             };
-            *actual = Some(Actual { reto, repite: repetir, pedido: tipo, directo, inicio: None, resuelto: false });
+            *actual = Some(Actual { reto, repite: repetir, pedido: tipo, directo, inicio: None, resuelto: false, dato: None });
         }
         let mut b = WebviewWindowBuilder::new(&app, "reto", WebviewUrl::App("reto.html".into()))
             .title("Wits Up")
@@ -180,10 +182,10 @@ fn responder(app: AppHandle, est: State<App>, valor: String) -> Result<Value, St
     let mut d = bloquear(&est.datos);
     let antes = d.nivel(&a.reto.tipo);
     d.registrar(&a.reto, if ok { Resultado::Acierto } else { Resultado::Fallo }, &valor, s, a.repite, ahora());
-    let guarda = d.sembrar(ahora());
+    a.dato = d.sembrar(ahora());
     let salida = json!({
         "acierto": ok, "correcta": a.reto.respuesta, "explicacion": a.reto.explicacion, "segundos": s,
-        "antes": antes, "nivel": d.nivel(&a.reto.tipo), "guarda": guarda,
+        "antes": antes, "nivel": d.nivel(&a.reto.tipo), "guarda": a.dato.as_ref().map(|p| &p.frase),
         "contadas": (a.reto.tipo == "palabras").then(|| ejercicios::palabras_validas(&a.reto.datos, &valor)),
     });
     drop(d);
@@ -204,12 +206,20 @@ fn cerrar_reto(app: AppHandle, est: State<App>, saltar: bool) {
     }
 }
 
+/// La persona vio el dato y lo aceptó: desde ahora corre la espera.
+#[tauri::command]
+fn guardar_dato(est: State<App>) {
+    if let Some(p) = bloquear(&est.actual).as_mut().and_then(|a| a.dato.take()) {
+        bloquear(&est.datos).guardar_dato(p, ahora());
+    }
+}
+
 /// Cambia el reto por otro sin volver a crear la ventana.
 #[tauri::command]
 fn otro(est: State<App>) {
     if let Some(a) = bloquear(&est.actual).as_mut().filter(|a| a.resuelto && a.directo) {
         a.reto = bloquear(&est.datos).elegir(a.pedido.as_deref(), ahora());
-        (a.repite, a.inicio, a.resuelto) = (None, None, false);
+        (a.repite, a.inicio, a.resuelto, a.dato) = (None, None, false, None);
     }
 }
 
@@ -299,7 +309,7 @@ fn main() {
         b = b.plugin(tauri_plugin_single_instance::init(|app, _, _| abrir_avance(app)));
     }
     b.plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--segundo-plano"])))
-        .invoke_handler(tauri::generate_handler![reto_actual, empezar, responder, cerrar_reto, otro, ver_avance, practicar, resumen, ajustar, con_windows])
+        .invoke_handler(tauri::generate_handler![reto_actual, empezar, responder, cerrar_reto, otro, guardar_dato, ver_avance, practicar, resumen, ajustar, con_windows])
         .on_window_event(|v, e| {
             if v.label() == "reto" && matches!(e, WindowEvent::Destroyed) {
                 terminar(v.app_handle());

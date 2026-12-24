@@ -126,7 +126,9 @@ impl Datos {
     pub fn elegir(&mut self, tipo: Option<&str>, ahora: i64) -> Reto {
         let listo = self.estado.pendiente.as_ref().is_some_and(|p| ahora - p.desde >= ESPERA_RECUERDO);
         if listo && tipo.is_none_or(|t| t == "recuerdo") {
-            return self.estado.pendiente.take().unwrap().reto;
+            let mut p = self.estado.pendiente.take().unwrap();
+            p.reto.datos["hace"] = json!((ahora - p.desde) / 60);
+            return p.reto;
         }
         let mut opciones: Vec<(&str, f64)> = TIPOS
             .iter()
@@ -152,16 +154,18 @@ impl Datos {
         ejercicios::generar(t, self.nivel(t))
     }
 
-    /// A veces deja un dato para preguntarlo más tarde.
-    pub fn sembrar(&mut self, ahora: i64) -> Option<String> {
+    /// A veces propone un dato para preguntarlo más tarde. No cuenta hasta que
+    /// se confirma con `guardar_dato`: nunca se pregunta algo que no se vio.
+    pub fn sembrar(&self, ahora: i64) -> Option<Pendiente> {
         if self.estado.pendiente.is_some() || self.estado.ajustes.apagados.iter().any(|a| a == "recuerdo") || !rand::thread_rng().gen_bool(0.4) {
             return None;
         }
-        let p = ejercicios::recuerdo(self.nivel("recuerdo"), ahora);
-        let frase = p.frase.clone();
-        self.estado.pendiente = Some(p);
+        Some(ejercicios::recuerdo(self.nivel("recuerdo"), ahora))
+    }
+
+    pub fn guardar_dato(&mut self, dato: Pendiente, ahora: i64) {
+        self.estado.pendiente = Some(Pendiente { desde: ahora, ..dato });
         self.guardar();
-        Some(frase)
     }
 
     /// Guarda el resultado y ajusta el nivel: sube con dos aciertos seguidos y
@@ -316,11 +320,18 @@ mod pruebas {
     #[test]
     fn el_recuerdo_espera_su_rato_y_los_apagados_no_salen() {
         let mut d = nuevo("recuerdo");
-        while d.sembrar(1000).is_none() {}
+        let dato = loop {
+            if let Some(p) = d.sembrar(0) {
+                break p;
+            }
+        };
+        assert_ne!(d.elegir(None, 1_000_000).tipo, "recuerdo", "sin confirmar no se pregunta");
+        d.guardar_dato(dato, 1000);
         for _ in 0..50 {
             assert_ne!(d.elegir(None, 1000 + 60).tipo, "recuerdo");
         }
-        assert_eq!(d.elegir(None, 1000 + ESPERA_RECUERDO).tipo, "recuerdo");
+        let r = d.elegir(None, 1000 + ESPERA_RECUERDO);
+        assert_eq!((r.tipo.as_str(), r.datos["hace"].as_i64()), ("recuerdo", Some(15)));
         assert!(d.estado.pendiente.is_none());
         d.estado.ajustes.apagados = TIPOS.iter().map(|t| t.0.to_string()).filter(|t| t != "serie").collect();
         assert_eq!(d.elegir(None, 0).tipo, "serie");
