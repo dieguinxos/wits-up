@@ -71,7 +71,7 @@ fn abrir_avance(app: &AppHandle) {
             let _ = v.set_focus();
             return;
         }
-        let mut b = WebviewWindowBuilder::new(&app, "avance", WebviewUrl::App("avance.html".into())).title("Wits Up").inner_size(1080.0, 740.0).min_inner_size(900.0, 620.0).center().background_color(tauri::window::Color(18, 18, 18, 255));
+        let mut b = WebviewWindowBuilder::new(&app, "avance", WebviewUrl::App("avance.html".into())).title("Wits Up").inner_size(1080.0, 740.0).min_inner_size(900.0, 620.0).decorations(false).shadow(true).center().background_color(tauri::window::Color(18, 18, 18, 255));
         if let Some(d) = aislado() {
             b = b.data_directory(d.join("webview"));
         }

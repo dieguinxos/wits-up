@@ -6,10 +6,12 @@
   <link rel="stylesheet" href="blast/blast-ui.css">
   <link rel="stylesheet" href="comun.css">
   <link rel="stylesheet" href="avance.css">
+  <link rel="stylesheet" href="ventana.css">
 </head>
 <body class="b-ui">
-  <header>
-    <h1>Wits Up</h1>
+  <header data-tauri-drag-region>
+    <img class="marca" src="icono.png" alt="">
+    <h1 data-tauri-drag-region>Wits Up</h1>
     <span class="b-muted" id="estado" role="status"></span>
     <button class="b-btn fin" type="button" id="ajustes"><b-icon name="gear"></b-icon>Ajustes</button>
     <button class="b-btn is-primary" type="button" id="uno">Hacer un reto</button>
@@ -40,5 +42,6 @@
   <script src="blast/blast-ui.js"></script>
   <script src="comun.js"></script>
   <script src="avance.js"></script>
+  <script src="ventana.js"></script>
 </body>
 </html>
